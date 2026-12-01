@@ -13,6 +13,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // CTRL-V 貼上圖片：先縮圖存成 dataUrl，送出時以 vision 格式附給模型
     document.getElementById('userInput').addEventListener('paste', handleImagePaste);
     document.getElementById('removePastedImageButton').addEventListener('click', clearPastedImage);
+    document.getElementById('removeContextTextButton').addEventListener('click', clearContextText);
     document.getElementById('fetchModelsButton').addEventListener('click', fetchModels);
     document.getElementById('saveConfigButton').addEventListener('click', saveConfig);
     document.getElementById('configList').addEventListener('click', (event) => {
@@ -72,6 +73,8 @@ document.addEventListener('DOMContentLoaded', () => {
             } else if (request.action === "soWhatFromContent") {
                 if (request.imageUrl) soWhatImageFromContent(request.imageUrl);
                 else soWhatFromContent(request.text);
+            } else if (request.action === "discussFromContent") {
+                discussFromContent(request.text, request.imageUrl);
             } else if (request.action === "ocrImageFromContent") {
                 ocrImageFromContent(request.imageUrl);
             } else if (request.action === "translateImageFromContent") {
@@ -2402,6 +2405,41 @@ function clearPastedImage() {
     document.getElementById('pastedImagePreview').style.display = 'none';
 }
 
+// 右鍵「討論」帶進來、尚未送出的文字附件
+let pendingContextText = null;
+
+function setContextText(text) {
+    pendingContextText = text;
+    document.getElementById('contextTextBody').textContent = text;
+    document.getElementById('contextTextPreview').style.display = 'block';
+}
+
+function clearContextText() {
+    pendingContextText = null;
+    document.getElementById('contextTextBody').textContent = '';
+    document.getElementById('contextTextPreview').style.display = 'none';
+}
+
+// 右鍵 -> 討論：不呼叫模型，只把文字／圖片掛成附件，游標停在輸入框等使用者提問
+async function discussFromContent(text, imageUrl) {
+    const input = document.getElementById('userInput');
+    if (imageUrl) {
+        try {
+            pendingPastedImage = await fetchImageAsDataUrl(imageUrl);
+            document.getElementById('pastedImageThumb').src = pendingPastedImage;
+            document.getElementById('pastedImagePreview').style.display = 'inline-block';
+        } catch (e) {
+            console.error('[討論] 讀取圖片失敗:', e);
+            alert(`讀取圖片失敗: ${e.message}`);
+        }
+    }
+    if (text && text.trim()) setContextText(text.trim());
+    if (input) {
+        window.focus();
+        input.focus();
+    }
+}
+
 // 歷史裡的貼上圖片是 base64，再送給 API 只會塞爆 context，換成佔位文字
 function stripInlineDataImages(content) {
     if (typeof content !== 'string') return content;
@@ -2412,7 +2450,8 @@ async function sendMessage() {
     const userInputElement = document.getElementById('userInput');
     const userInputText = userInputElement ? userInputElement.value.trim() : "";
     const pastedImage = pendingPastedImage;
-    if (!userInputText && !pastedImage) return;
+    const contextText = pendingContextText;
+    if (!userInputText && !pastedImage && !contextText) return;
 
     if (!selectedConfig || !selectedConfig.apiUrl || !selectedConfig.modelId) {
         alert("請先完整設定 API (網址、金鑰、模型)。");
@@ -2420,10 +2459,14 @@ async function sendMessage() {
     }
 
     const conversationKey = `${selectedConfig.apiUrl}-${selectedConfig.modelId}`;
-    const promptText = userInputText || '請看這張圖片並描述內容。';
+    const questionText = userInputText || (pastedImage ? '請看這張圖片並描述內容。' : '請說明這段內容。');
+    // 「討論」帶進來的文字用 """ 隔開，避免被當成指令
+    const promptText = contextText
+        ? `以下是要討論的內容：\n"""\n${contextText}\n"""\n\n${questionText}`
+        : questionText;
     const userMessage = {
         role: 'user',
-        content: pastedImage ? `${promptText}\n\n![](${pastedImage})` : userInputText
+        content: pastedImage ? `${promptText}\n\n![](${pastedImage})` : promptText
     };
 
     await addConversation(conversationKey, userMessage);
@@ -2431,6 +2474,7 @@ async function sendMessage() {
 
     if (userInputElement) userInputElement.value = '';
     clearPastedImage();
+    clearContextText();
 
     const conversationsHistory = await getConversations(conversationKey);
     const messagesForAPI = conversationsHistory

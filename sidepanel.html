@@ -73,6 +73,12 @@
             position: absolute; top: -6px; right: -6px; width: 20px; height: 20px; padding: 0;
             border-radius: 50%; border: none; background: #e53935; color: #fff; cursor: pointer; line-height: 20px;
         }
+        .context-text-preview { position: relative; margin-bottom: 4px; padding: 4px 22px 4px 8px; border-left: 3px solid #888; background: rgba(128,128,128,0.12); border-radius: 4px; font-size: 12px; }
+        .context-text-preview div { max-height: 60px; overflow: auto; white-space: pre-wrap; word-break: break-word; }
+        .context-text-preview button {
+            position: absolute; top: -6px; right: -6px; width: 20px; height: 20px; padding: 0;
+            border-radius: 50%; border: none; background: #e53935; color: #fff; cursor: pointer; line-height: 20px;
+        }
         .conversation-item img {
             max-width: 100%;
             height: auto;
@@ -663,6 +669,10 @@
                     <div id="pastedImagePreview" class="pasted-image-preview" style="display:none;">
                         <img id="pastedImageThumb" alt="貼上的圖片">
                         <button id="removePastedImageButton" title="移除圖片">×</button>
+                    </div>
+                    <div id="contextTextPreview" class="context-text-preview" style="display:none;">
+                        <div id="contextTextBody"></div>
+                        <button id="removeContextTextButton" title="移除附件">×</button>
                     </div>
                     <textarea id="userInput" placeholder="輸入您的對話...（可按 CTRL-V 貼上圖片）"></textarea>
                     <div class="hint">按下 CTRL-ENTER 也可以送出</div>

@@ -6,6 +6,8 @@ const CONTEXT_MENU_ITEMS = [
     // 這兩項文字、圖片都吃：對圖片使用時會先做一次 OCR 再走原本的流程
     { id: "factCheckContext", title: "真的假的", contexts: ["selection", "image"] },
     { id: "soWhatContext", title: "所以呢？", contexts: ["selection", "image"] },
+    // 不自動送出：把文字／圖片放進對話框當附件，游標停在輸入框，讓使用者自己接著問
+    { id: "discussContext", title: "討論", contexts: ["selection", "image"] },
     // 圖片類選單：contexts 是 "image"，右鍵點圖片才會出現，info.srcUrl 帶圖片網址
     { id: "ocrImageContext", title: "讀取圖片文字", contexts: ["image"] },
     { id: "translateImageContext", title: "翻譯圖片", contexts: ["image"] }
@@ -51,6 +53,7 @@ const CONTEXT_MENU_ACTIONS = {
     translateContext: "translateFromContent",
     factCheckContext: "factCheckFromContent",
     soWhatContext: "soWhatFromContent",
+    discussContext: "discussFromContent",
     ocrImageContext: "ocrImageFromContent",
     translateImageContext: "translateImageFromContent"
 };
