@@ -833,7 +833,9 @@ async function soWhatRequestTurn() {
     if (typeof setInterfaceLoading === 'function') setInterfaceLoading(true);
     try {
         const template = await soWhatLoadPromptTemplate();
-        const systemPrompt = soWhatRenderPrompt(template, soWhatSession);
+        let systemPrompt = soWhatRenderPrompt(template, soWhatSession);
+        // 和主對話一樣附上「現在」，模型才不會用訓練截止日去推算日期
+        if (typeof getCurrentTimeForPrompt === 'function') systemPrompt += '\n\n' + getCurrentTimeForPrompt();
         const messages = [{ role: 'system', content: systemPrompt }].concat(soWhatSession.messages);
 
         const live = soWhatCreateLiveThinking();

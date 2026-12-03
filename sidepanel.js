@@ -1545,6 +1545,24 @@ async function extractToolCallViaModel(config, phase1Text) {
 }
 // === END 第二階段反芻抽取 ===
 
+// 模型本身不知道「現在」，只會用訓練資料截止的時間去猜，所以每次送出都附上本機的日期時間與時區。
+// 星期用英文固定輸出，避免小模型自己從日期推算星期而算錯。
+function getCurrentTimeForPrompt(date = new Date()) {
+    const pad = (n) => String(n).padStart(2, '0');
+    const offset = -date.getTimezoneOffset();
+    const sign = offset >= 0 ? '+' : '-';
+    const abs = Math.abs(offset);
+    const utcOffset = `UTC${sign}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`;
+    let timeZone = '';
+    try { timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* 舊瀏覽器 */ }
+    const weekday = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][date.getDay()];
+    const stamp = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} (${weekday}) ` +
+        `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+    return `The current local date and time is ${stamp}, time zone ${timeZone ? timeZone + ' ' : ''}(${utcOffset}). ` +
+        'Treat this as the real "now": use it for anything about today, dates, ages, deadlines or how recent something is, ' +
+        'and do not assume the current date from your training data.';
+}
+
 // NEW FUNCTION: Unified Agent Stream Loop
 // options.noTools：不提供工具（圖片任務用，避免模型跑去讀網頁而不看對話中的圖片）
 async function runAgentStreamLoop(config, messages, conversationKey, recursionDepth = 0, options = {}) {
@@ -1567,6 +1585,7 @@ async function runAgentStreamLoop(config, messages, conversationKey, recursionDe
         // 回覆語言跟著瀏覽器；使用者訊息若明確指定輸出語言（例如翻譯），以使用者訊息為準
         const replyLanguage = getLanguageNameForPrompt(navigator.language || 'zh-TW');
         systemContent += ` Always reply in ${replyLanguage}, unless the user message explicitly asks for output in another language (e.g. a translation target) — in that case follow the user message.`;
+        systemContent += ' ' + getCurrentTimeForPrompt();
         currentMessages.unshift({ role: 'system', content: systemContent });
     }
 
